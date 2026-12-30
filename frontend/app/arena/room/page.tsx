@@ -26,7 +26,8 @@ export default function FaceToFaceRoom() {
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
   const [voiceEngine, setVoiceEngine] = useState("Neural voice");
   const [voice, setVoice] = useState(true);
-  const [handsFree, setHandsFree] = useState(false);
+  const [handsFree, setHandsFree] = useState(true);
+  const [micLevel, setMicLevel] = useState(0);
   const [supported, setSupported] = useState(true);
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -43,7 +44,7 @@ export default function FaceToFaceRoom() {
   const [transcribing, setTranscribing] = useState(false);
   const transcribingRef = useRef(false);
   const listeningRef = useRef(false);
-  const handsFreeRef = useRef(false);
+  const handsFreeRef = useRef(true);
   const answerRef = useRef("");
   const silence = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submitRef = useRef<(skip?: boolean) => void>(() => {});
@@ -79,6 +80,7 @@ export default function FaceToFaceRoom() {
     if (micContext.current) void micContext.current.close().catch(() => {});
     micContext.current = null;
     setListening(false);
+    setMicLevel(0);
   }
 
   async function startListening() {
@@ -101,6 +103,10 @@ export default function FaceToFaceRoom() {
       recorder.current = capture;
       const chunks: BlobPart[] = [];
       recordingAction.current = { save: false, submit: false };
+      capture.onerror = () => {
+        stopListening();
+        setNotice("Recording stopped unexpectedly. Press Speak answer to retry.");
+      };
       capture.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       capture.onstop = async () => {
         const action = recordingAction.current;
@@ -141,6 +147,7 @@ export default function FaceToFaceRoom() {
       try {
         const context = new AudioContext();
         micContext.current = context;
+        void context.resume().catch(() => {});
         const analyser = context.createAnalyser();
         analyser.fftSize = 1024;
         context.createMediaStreamSource(media).connect(analyser);
@@ -151,12 +158,14 @@ export default function FaceToFaceRoom() {
           analyser.getFloatTimeDomainData(samples);
           let energy = 0;
           for (let i = 0; i < samples.length; i++) energy += samples[i] * samples[i];
-          if (Math.sqrt(energy / samples.length) > 0.015) {
+          const level = Math.sqrt(energy / samples.length);
+          setMicLevel(Math.min(100, Math.round(level * 600)));
+          if (level > 0.012) {
             heardSpeech = true;
             lastSpeech = Date.now();
           }
           const elapsed = Date.now() - speechStarted.current;
-          if (handsFreeRef.current && heardSpeech && Date.now() - lastSpeech > 3000) stopListening(true, true);
+          if (handsFreeRef.current && heardSpeech && Date.now() - lastSpeech > 5000) stopListening(true, true);
           else if (elapsed > 120000) stopListening(true, handsFreeRef.current);
         }, 150);
       } catch {}
@@ -403,9 +412,19 @@ export default function FaceToFaceRoom() {
     finally { busyRef.current = false; setBusy(false); }
   }
 
-  function startInterview() {
+  async function startInterview() {
     setStarted(true);
     setRemaining(Math.floor((session.duration_minutes || 30) * 60 / 5));
+    if (handsFreeRef.current && supported) {
+      try {
+        const permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        permissionStream.getTracks().forEach(track => track.stop());
+      } catch {
+        handsFreeRef.current = false;
+        setHandsFree(false);
+        setNotice("Microphone permission was denied. Allow it in your browser, then press Speak answer.");
+      }
+    }
     speak(question, handsFreeRef.current);
   }
 
@@ -413,8 +432,9 @@ export default function FaceToFaceRoom() {
     const next = !handsFree;
     handsFreeRef.current = next;
     setHandsFree(next);
-    if (!next && listeningRef.current) stopListening(true);
-    else if (started && !speaking) startListening();
+    if (!next) {
+      if (listeningRef.current) stopListening(true);
+    } else if (started && !speaking && !preparingVoice) startListening();
   }
 
   if (!loaded) return <main className="min-h-screen bg-slate-950 text-white p-8">Loading interview…</main>;
@@ -481,12 +501,17 @@ export default function FaceToFaceRoom() {
       </section>
       <div className="flex flex-wrap justify-center gap-2">
         <button onClick={toggleCamera} className="control">{cameraOn ? <Video size={17}/> : <VideoOff size={17}/>} {cameraOn ? "Camera on" : "Camera off"}</button>
-        <button onClick={() => listening ? stopListening(true) : startListening()} disabled={!started || !supported || complete || transcribing} className="control">{listening ? <Mic size={17}/> : <MicOff size={17}/>} {transcribing ? "Transcribing…" : listening ? "Stop & transcribe" : "Microphone"}</button>
+        <button onClick={() => listening ? stopListening(true) : startListening()} disabled={!started || !supported || complete || transcribing} className="control">{listening ? <Mic size={17}/> : <MicOff size={17}/>} {transcribing ? "Transcribing…" : listening ? "Stop & transcribe" : "Speak answer"}</button>
         <button onClick={() => { setVoice(!voice); if (voice) stopPlayback(); }} className="control">{voice ? <Volume2 size={17}/> : <VolumeX size={17}/>} Voice {voice ? "on" : "off"}</button>
         <button onClick={toggleHandsFree} disabled={!supported || complete} className={"control " + (handsFree ? "!border-emerald-500 !text-emerald-300" : "")}>Hands-free {handsFree ? "on" : "off"}</button>
       </div>
 
       <p className="text-center text-xs text-slate-400">AI-generated interviewer voice · {voiceEngine}. Camera stays in your browser. Microphone recordings are transcribed by the local backend. Hands-free submits after a short pause.</p>
+      {listening && <div role="status" className="rounded-xl border border-emerald-700 bg-emerald-950/40 p-4 space-y-2">
+        <div className="font-semibold text-emerald-300">Recording your answer · Speak now</div>
+        <div className="h-2 rounded-full bg-slate-800"><div className="h-2 rounded-full bg-emerald-400 transition-all" style={{width: micLevel + "%"}}/></div>
+        <p className="text-xs text-slate-300">Pause for a few seconds to submit automatically, or press Stop & transcribe.</p>
+      </div>}
       {notice && <p role="alert" className="rounded-xl bg-amber-950/60 border border-amber-800 p-3 text-sm text-amber-200">{notice}</p>}
       {feedback && <div className="rounded-xl border border-indigo-800 bg-indigo-950/40 p-4 text-sm">
         <strong>Previous answer · {feedback.score}% concept coverage</strong>
@@ -498,9 +523,16 @@ export default function FaceToFaceRoom() {
           <button disabled={!started || !voice} onClick={() => speak(question, handsFreeRef.current)} className="text-sm text-indigo-300 flex items-center gap-1"><Volume2 size={16}/> Replay</button>
         </div>
         <p className="text-lg leading-relaxed">{question}</p>
-        {!started ? <button onClick={startInterview} className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold flex items-center gap-2"><Play size={17}/> Start face-to-face session</button> :
+        {!started ? <div className="space-y-2"><button onClick={startInterview} className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold flex items-center gap-2"><Play size={17}/> Start spoken interview</button><p className="text-xs text-slate-400">Allow microphone access. The interviewer will listen after each question.</p></div> :
           complete ? <button onClick={finishInterview} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold">Generate report</button> :
-          <><textarea rows={3} value={answer} onChange={e => { answerRef.current = e.target.value; setAnswer(e.target.value); }} placeholder={supported ? "Speak using the microphone or type your answer…" : "Type your answer here…"} className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm focus:outline-indigo-500"/>
+          <><div className="flex flex-wrap items-center gap-3">
+            <button onClick={() => listening ? stopListening(true) : startListening()} disabled={!supported || transcribing || busy || speaking || preparingVoice}
+              className="rounded-xl bg-emerald-700 px-5 py-3 font-semibold flex items-center gap-2 disabled:opacity-50">
+              {listening ? <MicOff size={18}/> : <Mic size={18}/>} {transcribing ? "Transcribing…" : listening ? "Stop & transcribe" : "Speak answer"}
+            </button>
+            <span className="text-xs text-slate-400">Your spoken answer appears below after recording.</span>
+          </div>
+          <textarea rows={3} value={answer} onChange={e => { answerRef.current = e.target.value; setAnswer(e.target.value); }} placeholder={supported ? "Your spoken answer will appear here. You can edit it before submitting." : "Type your answer here…"} className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm focus:outline-indigo-500"/>
           <div className="flex flex-wrap gap-4 text-xs text-slate-400" aria-label="Answer metrics">
             <span>{wordCount} words</span><span>{fillerCount} fillers</span><span>{elapsedSpeech > 2 ? Math.round(wordCount * 60 / elapsedSpeech) + " WPM" : "WPM —"}</span>
           </div>
