@@ -1,4 +1,5 @@
 import json
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -9,9 +10,24 @@ from ..schemas import InterviewSetupRequest, InterviewAnswerRequest
 from ..services.ai_service import ai_service
 from ..services.speech_service import speech_service
 from ..services.vision_service import vision_service
+from ..services.interview_questions import question_for, evaluate_answer
 from .auth import get_current_user
 
 router = APIRouter(prefix="/api/interview", tags=["Interview Arena"])
+
+class DurationUpdate(BaseModel):
+    minutes: int
+
+@router.post("/{interview_id}/duration")
+def update_duration(interview_id: int, data: DurationUpdate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if data.minutes not in (15, 30, 60):
+        raise HTTPException(status_code=400, detail="Choose 15, 30 or 60 minutes.")
+    interview = db.query(MockInterview).filter(MockInterview.id == interview_id, MockInterview.user_id == current_user.id).first()
+    if not interview or interview.status != "In Progress":
+        raise HTTPException(status_code=404, detail="Active interview not found")
+    interview.duration_minutes = data.minutes
+    db.commit()
+    return {"duration_minutes": data.minutes}
 
 ROUND_DEFINITIONS = [
     {
@@ -68,6 +84,7 @@ def setup_interview(data: InterviewSetupRequest, current_user: User = Depends(ge
         f"To get started, please tell me something about yourself, your technical background, and a key software project you are proud of."
     )
     
+    first_q = question_for(company, 0)[0]
     transcript = InterviewTranscript(
         interview_id=interview.id,
         speaker="AI Interviewer",
@@ -90,135 +107,36 @@ def setup_interview(data: InterviewSetupRequest, current_user: User = Depends(ge
 
 @router.post("/answer")
 def submit_interview_answer(data: InterviewAnswerRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    interview = db.query(MockInterview).filter(MockInterview.id == data.interview_id).first()
-    if not interview:
-        raise HTTPException(status_code=404, detail="Interview session not found")
-        
-    duration = data.audio_duration_seconds if data.audio_duration_seconds and data.audio_duration_seconds > 0 else 30.0
-    speech_metrics = speech_service.analyze_speech(data.answer_text, duration_seconds=duration)
-    vision_metrics = vision_service.analyze_frame_metrics(camera_active=True)
-    
-    # If client passed audio_metrics, merge them
+    interview = db.query(MockInterview).filter(
+        MockInterview.id == data.interview_id, MockInterview.user_id == current_user.id
+    ).first()
+    if not interview or interview.status != "In Progress":
+        raise HTTPException(status_code=404, detail="Active interview not found")
+    turns = db.query(InterviewTranscript).filter(
+        InterviewTranscript.interview_id == interview.id, InterviewTranscript.speaker == "Student"
+    ).count()
+    if turns >= 5:
+        raise HTTPException(status_code=400, detail="All questions have been answered")
+    speech = speech_service.analyze_speech(data.answer_text, duration_seconds=data.audio_duration_seconds or 30)
     if data.audio_metrics:
-        speech_metrics.update(data.audio_metrics)
-    
-    st_transcript = InterviewTranscript(
-        interview_id=interview.id,
-        speaker="Student",
-        text=data.answer_text,
-        metrics_json=json.dumps({"speech": speech_metrics, "vision": vision_metrics})
-    )
-    db.add(st_transcript)
-    db.commit()
-    
-    # Check turns count for structured progression
-    student_turns = db.query(InterviewTranscript).filter(
-        InterviewTranscript.interview_id == interview.id,
-        InterviewTranscript.speaker == "Student"
-    ).all()
-    turn_num = len(student_turns)
-    
-    # History for AI evaluation
-    all_transcripts = db.query(InterviewTranscript).filter(
-        InterviewTranscript.interview_id == interview.id
-    ).order_by(InterviewTranscript.id.asc()).all()
-    
-    history = [{"speaker": t.speaker, "text": t.text} for t in all_transcripts]
-    
-    eval_res = ai_service.evaluate_interview_turn(
-        history=history,
-        company=interview.company,
-        role=interview.role,
-        interview_type=interview.interview_type,
-        topic_focus=getattr(interview, "topic_focus", "System Design") or "System Design",
-        difficulty=interview.difficulty or "Medium",
-        current_question=data.question_text,
-        answer=data.answer_text,
-        code_context=data.editor_code,
-        language=data.language or "python"
-    )
-    
-    # Progressive multi-question conversation design
-    company = interview.company
-    role = interview.role
-    ans_lower = data.answer_text.lower()
-    ai_generated = eval_res.get("follow_up_question", "")
-
-    if turn_num == 1:
-        # Move to Round 2: Technical Architecture & Deep Dive
-        round_info = ROUND_DEFINITIONS[1]
-        if ai_generated and len(ai_generated) > 20 and not ai_generated.startswith("Interesting"):
-            next_question = f"Thanks for that introduction! {ai_generated}"
-        else:
-            tech_match = "your stack"
-            for t in ["react", "fastapi", "python", "node", "java", "golang", "docker", "aws", "postgresql", "mongodb"]:
-                if t in ans_lower:
-                    tech_match = t.capitalize()
-                    break
-            next_question = (
-                f"Thank you for sharing your background. You mentioned working with {tech_match}. "
-                f"Could you walk me through the end-to-end architecture of that project? "
-                f"Specifically, how did you decouple services, design the data models, and ensure API responsiveness?"
-            )
-    elif turn_num == 2:
-        # Move to Round 3: Scalability, Concurrency & Edge Cases
-        round_info = ROUND_DEFINITIONS[2]
-        if ai_generated and ("concurr" in ai_generated.lower() or "cache" in ai_generated.lower() or "spike" in ai_generated.lower()):
-            next_question = ai_generated
-        else:
-            next_question = (
-                f"That architectural explanation is very clear. Now, imagine this service is deployed at {company} scale "
-                f"and experiences a 10x traffic spike during a flash event or peak load. "
-                f"Where would the primary bottleneck emerge first, and how would you implement caching, database read-replicas, or rate-limiting to prevent service degradation?"
-            )
-    elif turn_num == 3:
-        # Move to Round 4: Behavioral Leadership (STAR Method)
-        round_info = ROUND_DEFINITIONS[3]
-        next_question = (
-            f"Solid technical breakdown on handling high concurrency. At {company}, technical capability goes hand-in-hand with collaborative ownership. "
-            f"Can you tell me about a time you faced a difficult technical disagreement or conflicting deadline with a teammate or stakeholder? "
-            f"Using the STAR method, what was the situation, your specific action, and the outcome?"
-        )
-    elif turn_num == 4:
-        # Move to Round 5: Technical Retrospective & Candidate Questions
-        round_info = ROUND_DEFINITIONS[4]
-        next_question = (
-            f"That shows great perspective on team communication. As our final round before concluding: "
-            f"Looking back at the architecture you designed, what is one technical trade-off or technology choice you would rethink today? "
-            f"Also, what questions do you have for me regarding engineering culture and tech challenges at {company}?"
-        )
+        speech.update(data.audio_metrics)
+    rubric = evaluate_answer(interview.company, turns, data.answer_text)
+    if data.answer_text == "[No answer provided]":
+        rubric["score"] = 0
+    db.add(InterviewTranscript(interview_id=interview.id, speaker="Student", text=data.answer_text,
+                               metrics_json=json.dumps({"speech": speech, "rubric": rubric})))
+    count = turns + 1
+    if count < 5:
+        next_question = question_for(interview.company, count)[0]
+        lead = "Thanks for explaining. " if rubric["score"] else "Let's try another question. "
+        next_question = lead + next_question
     else:
-        # All 5 rounds completed
-        round_info = {
-            "round": 5,
-            "title": "Interview Completed",
-            "focus": "All questions completed. Proceed to performance report."
-        }
-        next_question = (
-            f"Thank you for completing this comprehensive mock interview for {company} {role}! "
-            f"I have recorded all your spoken responses, audio WPM pacing, filler word metrics, and technical answers. "
-            f"Please click 'End Interview & Generate Report' to view your complete 360° readiness score and actionable feedback."
-        )
-
-    # Save AI Interviewer follow-up transcript
-    ai_transcript = InterviewTranscript(
-        interview_id=interview.id,
-        speaker="AI Interviewer",
-        text=next_question
-    )
-    db.add(ai_transcript)
+        next_question = "Thank you for practicing with me. You can now generate your feedback report."
+    db.add(InterviewTranscript(interview_id=interview.id, speaker="AI Interviewer", text=next_question))
     db.commit()
-    
-    return {
-        "evaluation": eval_res,
-        "speech_metrics": speech_metrics,
-        "vision_metrics": vision_metrics,
-        "next_question": next_question,
-        "current_round": min(turn_num + 1, 5),
-        "total_rounds": 5,
-        "round_title": round_info["title"],
-        "is_final_round": turn_num >= 5
-    }
+    return {"evaluation": rubric, "speech_metrics": speech, "next_question": next_question,
+            "current_round": min(count + 1, 5), "total_rounds": 5,
+            "round_title": ROUND_DEFINITIONS[min(count, 4)]["title"], "is_final_round": count >= 5}
 
 @router.post("/{interview_id}/end")
 def end_interview(interview_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -244,6 +162,21 @@ def end_interview(interview_id: int, current_user: User = Depends(get_current_us
         transcripts=parsed_transcripts,
         code_snippet=getattr(interview, "code_editor_content", None)
     )
+    rubrics = [(t.get("metrics") or {}).get("rubric") for t in parsed_transcripts if t["speaker"] == "Student"]
+    rubrics = [r for r in rubrics if r]
+    if rubrics:
+        scores = [r["score"] for r in rubrics]
+        score = round(sum(scores) / len(scores))
+        report.update({
+            "overall_score": score, "tech_score": score,
+            "first_score": scores[0], "latest_score": scores[-1],
+            "improvement_points": scores[-1] - scores[0],
+            "scoring_method": "Concept coverage heuristic",
+            "turn_scores": scores,
+            "strengths": [f"Covered {r['covered']} of {r['total']} concepts in a response." for r in rubrics if r["score"] == 100] or ["Completed practice responses."],
+            "weaknesses": list(dict.fromkeys("Review " + term for r in rubrics for term in r["missing"])),
+            "recommendations": list(dict.fromkeys("Practice explaining " + term + " with an example." for r in rubrics for term in r["missing"]))
+        })
 
     interview.status = "Completed"
     interview.overall_score = report.get("overall_score", 78)

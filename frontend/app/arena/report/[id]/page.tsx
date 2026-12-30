@@ -108,6 +108,12 @@ export default function InterviewReportPage({ params }: { params: { id: string }
             </a>
           </div>
 
+          {report.detailed_report?.scoring_method === "Concept coverage heuristic" && <section className="rounded-2xl border border-indigo-800 bg-slate-900 p-5 space-y-2">
+            <h2 className="font-bold text-lg">Practice improvement</h2>
+            <p>First answer {report.detailed_report.first_score}% · Latest answer {report.detailed_report.latest_score}%</p>
+            <p className="text-indigo-300">{report.detailed_report.improvement_points > 0 ? "+" : ""}{report.detailed_report.improvement_points} percentage points</p>
+            <p className="text-xs text-slate-400">Scores measure expected concepts mentioned in each answer. Different questions can vary in difficulty, so this is a practice indicator.</p>
+          </section>}
           {/* Overall Score Header */}
           <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 glass-card grid grid-cols-1 md:grid-cols-4 gap-6">
             <div className="flex flex-col items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-6 text-center">

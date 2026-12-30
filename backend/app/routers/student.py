@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from ..database import get_db
-from ..models import User, Profile, UserRoadmap, RoadmapTask
+from ..models import User, Profile, UserRoadmap, RoadmapTask, MockInterview, InterviewTranscript
+import json
 from ..schemas import OnboardingRequest, ProfileUpdate, ProfileResponse
 from .auth import get_current_user
 
@@ -97,6 +98,22 @@ def complete_onboarding(data: OnboardingRequest, current_user: User = Depends(ge
 
 @router.get("/dashboard-data")
 def get_dashboard_data(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    interviews = db.query(MockInterview).filter(MockInterview.user_id == current_user.id).order_by(MockInterview.created_at.desc()).limit(5).all()
+    recent_interviews = []
+    for interview in interviews:
+        turns = db.query(InterviewTranscript).filter(InterviewTranscript.interview_id == interview.id, InterviewTranscript.speaker == "Student").all()
+        scores = []
+        for turn in turns:
+            metrics = json.loads(turn.metrics_json) if turn.metrics_json else {}
+            if "rubric" in metrics:
+                scores.append(metrics["rubric"]["score"])
+        recent_interviews.append({
+            "id": interview.id, "company": interview.company, "role": interview.role,
+            "status": interview.status, "answered": len(turns), "total": 5,
+            "score": round(sum(scores) / len(scores)) if scores else None,
+            "improvement_points": scores[-1] - scores[0] if len(scores) > 1 else None,
+            "date": interview.created_at.isoformat() if interview.created_at else None
+        })
     profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
     if not profile:
         profile = Profile(user_id=current_user.id)
@@ -125,6 +142,7 @@ def get_dashboard_data(current_user: User = Depends(get_current_user), db: Sessi
     ]
     
     return {
+        "recent_interviews": recent_interviews,
         "user_name": current_user.full_name,
         "target_role": profile.target_role,
         "target_company": profile.target_company,

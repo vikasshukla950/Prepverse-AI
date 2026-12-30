@@ -19,40 +19,15 @@ export default function StudentDashboard() {
       try {
         const res = await fetchApi("/student/dashboard-data");
         setData(res);
-      } catch (err) {
-        console.warn("Using fallback dashboard data");
-        setData({
-          user_name: "Alex Rivera",
-          target_role: "Software Development Engineer (SDE)",
-          target_company: "Google",
-          streak: 7,
-          xp: 1250,
-          overall_readiness: 76,
-          scores: {
-            resume: 82,
-            ats: 76,
-            technical: 74,
-            coding: 78,
-            communication: 72,
-            interview: 75
-          },
-          today_tasks: [
-            { id: 1, category: "Coding IDE", title: "Solve 2 Array Problems (Two Sum & LRU Cache)", description: "Focus on hash map lookups & double linked list pointers.", action_url: "/coding", is_completed: false },
-            { id: 2, category: "DBMS", title: "Revise DBMS Indexing & Joins", description: "Review B-Tree indexes & Inner vs Left Outer joins.", action_url: "/vault", is_completed: false },
-            { id: 3, category: "HR Practice", title: "Practice 5 STAR HR Questions", description: "Structure answers for leadership & conflict resolution.", action_url: "/questions", is_completed: true },
-            { id: 4, category: "Interview Arena", title: "Complete 10-Minute AI Technical Mock", description: "Assess speech pacing & technical articulation.", action_url: "/arena", is_completed: false }
-          ],
-          weak_areas: [
-            { topic: "DBMS & SQL Normalization", score: 48, status: "Needs Attention", action_url: "/vault" },
-            { topic: "Communication & Fluency", score: 56, status: "Moderate", action_url: "/arena" },
-            { topic: "Data Structures (Graphs)", score: 62, status: "Moderate", action_url: "/coding" }
-          ]
-        });
+      } catch {
+        setData(null);
       } finally {
         setLoading(false);
       }
     }
     loadDashboard();
+    const refresh = setInterval(loadDashboard, 15000);
+    return () => clearInterval(refresh);
   }, []);
 
   if (loading) {
@@ -65,6 +40,12 @@ export default function StudentDashboard() {
       </div>
     );
   }
+
+  if (!data) return <main className="min-h-screen bg-slate-950 text-white p-8">
+    <h1 className="text-xl font-bold">Dashboard unavailable</h1>
+    <p className="mt-2">Sign in or check the backend connection to load your actual results.</p>
+    <a href="/login" className="text-indigo-300 underline">Go to sign in</a>
+  </main>;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
@@ -98,6 +79,16 @@ export default function StudentDashboard() {
 
           {/* Central 360° Readiness Gauge */}
           <ReadinessGauge score={data.overall_readiness} breakdown={data.scores} />
+          <section className="rounded-2xl border border-indigo-800 bg-slate-900 p-5 space-y-3">
+            <h2 className="text-lg font-bold text-white">Interview performance</h2>
+            {!data.recent_interviews?.length && <p className="text-sm text-slate-400">Complete a mock interview to see your results here.</p>}
+            {data.recent_interviews?.map((item: any) => <div key={item.id} className="rounded-xl bg-slate-950 p-4 space-y-2">
+              <div className="flex flex-wrap justify-between gap-2"><strong>{item.company} · {item.role}</strong><span className="text-indigo-300 text-sm">{item.status}</span></div>
+              <p className="text-sm text-slate-300">{item.answered}/{item.total} answers · {item.score == null ? "No scored answers yet" : item.score + "% concept coverage"}</p>
+              {item.improvement_points != null && <p className="text-xs text-slate-400">First to latest answer {item.improvement_points > 0 ? "+" : ""}{item.improvement_points} percentage points</p>}
+              {item.status === "Completed" && <a className="text-sm text-indigo-300 underline" href={"/arena/report/" + item.id}>View report</a>}
+            </div>)}
+          </section>
 
           {/* Grid Layout: Today's AI Tasks & Weak Areas */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

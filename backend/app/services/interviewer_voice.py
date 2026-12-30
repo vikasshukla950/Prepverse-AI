@@ -24,6 +24,6 @@ def synthesize_question(text: str) -> bytes:
         with wave.open(output, "wb") as wav:
             voice.synthesize_wav(
                 text, wav,
-                syn_config=SynthesisConfig(length_scale=1.04, sentence_silence=0.22),
+                syn_config=SynthesisConfig(length_scale=0.94, sentence_silence=0.20),
             )
         return output.getvalue()

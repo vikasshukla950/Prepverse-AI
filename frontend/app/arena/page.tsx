@@ -179,7 +179,7 @@ export default function InterviewArenaSetupPage() {
                   >
                     <option value={15}>15 Minutes (Sprint)</option>
                     <option value={30}>30 Minutes (Standard)</option>
-                    <option value={45}>45 Minutes (Full Loop)</option>
+                    <option value={60}>60 Minutes (Full Loop)</option>
                   </select>
                 </div>
               </div>

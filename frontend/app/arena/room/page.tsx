@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mic, MicOff, Video, VideoOff, Volume2, VolumeX, Clock, Send, PhoneOff, Play, Radio, ChevronDown } from "lucide-react";
-import InterviewerPortrait from "@/components/InterviewerPortrait";
 import { API_BASE, fetchApi } from "@/lib/api";
 
 const QUESTION_SECONDS = 120;
@@ -32,6 +31,7 @@ export default function FaceToFaceRoom() {
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);
   const [notice, setNotice] = useState("");
+  const [feedback, setFeedback] = useState<any>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -365,6 +365,7 @@ export default function FaceToFaceRoom() {
         })
       });
       const next = res.next_question;
+      setFeedback(res.evaluation);
       setHistory(h => [...h, { speaker: "Student", text: text || "Question skipped" }, { speaker: "AI Interviewer", text: next }]);
       setQuestion(next);
       setRound(res.current_round || round + 1);
@@ -431,6 +432,18 @@ export default function FaceToFaceRoom() {
           <p className="text-sm text-slate-400">{session.company} · {session.role}</p>
         </div>
         <div className="flex items-center gap-3">
+          <select aria-label="Interview duration" value={session.duration_minutes || 30} className="rounded-xl bg-slate-800 p-2 text-sm"
+            onChange={async e => {
+              const minutes = Number(e.target.value);
+              try {
+                await fetchApi("/interview/" + session.interview_id + "/duration", {method: "POST", body: JSON.stringify({minutes})});
+                setSession({...session, duration_minutes: minutes});
+                setRemaining(Math.floor(minutes * 60 / 5));
+                setNotice("");
+              } catch { setNotice("Duration could not be updated."); }
+            }}>
+            <option value={15}>15 min</option><option value={30}>30 min</option><option value={60}>60 min</option>
+          </select>
           <span className="flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 font-mono"><Clock size={16}/>{formatTime(remaining)}</span>
           <button onClick={finishInterview} disabled={busy} className="flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold"><PhoneOff size={16}/> Finish</button>
         </div>
@@ -443,9 +456,14 @@ export default function FaceToFaceRoom() {
       </div>
       <section className="grid gap-4 md:grid-cols-2" aria-label="Face-to-face video panels">
         <div className={"relative aspect-[4/3] overflow-hidden rounded-2xl border-2 " + (speaking ? "border-indigo-400" : "border-slate-700")}>
-          <InterviewerPortrait speaking={speaking}/>
+          <div className="h-full w-full flex flex-col items-center justify-center gap-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950" aria-label="AI interviewer audio visualization">
+            <div className="flex items-center gap-1.5 h-20" aria-hidden="true">
+              {Array.from({length: 25}, (_, i) => <span key={i} className={"w-1.5 rounded-full bg-indigo-400 " + (speaking ? "animate-pulse" : "opacity-50")} style={{height: 12 + Math.abs(Math.sin(i * 1.7)) * 56, animationDelay: (i * 0.06) + "s"}}/>)}
+            </div>
+            <span className="text-sm text-indigo-200">{speaking ? "Interviewer speaking" : preparingVoice ? "Preparing audio" : "AI audio channel ready"}</span>
+          </div>
           <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-4 pt-10 flex justify-between items-end">
-            <div><div className="font-semibold">AI Interviewer</div><div className="text-xs text-slate-300">Illustrated interviewer</div></div>
+            <div><div className="font-semibold">AI Interviewer</div><div className="text-xs text-slate-300">Voice channel</div></div>
             <span className="rounded-full bg-slate-950/70 px-3 py-1 text-xs flex items-center gap-1.5"><Radio size={13}/>{preparingVoice ? "Preparing voice" : speaking ? "Speaking" : "Ready"}</span>
           </div>
         </div>
@@ -470,6 +488,10 @@ export default function FaceToFaceRoom() {
 
       <p className="text-center text-xs text-slate-400">AI-generated interviewer voice · {voiceEngine}. Camera stays in your browser. Microphone recordings are transcribed by the local backend. Hands-free submits after a short pause.</p>
       {notice && <p role="alert" className="rounded-xl bg-amber-950/60 border border-amber-800 p-3 text-sm text-amber-200">{notice}</p>}
+      {feedback && <div className="rounded-xl border border-indigo-800 bg-indigo-950/40 p-4 text-sm">
+        <strong>Previous answer · {feedback.score}% concept coverage</strong>
+        <p className="text-slate-300 mt-1">{feedback.missing?.length ? "Try including " + feedback.missing.join(", ") + " with an example." : "You covered the expected concepts. Well done."}</p>
+      </div>}
       <section className="rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4">
         {playbackBlocked && <button onClick={playPreparedVoice} className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold flex items-center gap-2"><Play size={17}/> Play interviewer voice</button>}
         <div className="flex justify-between items-center gap-3"><span className="text-xs font-bold uppercase tracking-wider text-indigo-400">Current question</span>
