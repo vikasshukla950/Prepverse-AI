@@ -7,6 +7,7 @@ from ..database import get_db
 from ..models import User, Profile, Resume, ATSReport
 from ..schemas import ATSAnalysisRequest
 from ..services.ai_service import ai_service
+from ..services.resume_parser import extract_text, analyze_resume
 from .auth import get_current_user
 
 router = APIRouter(prefix="/api/resume-ats", tags=["Resume & ATS"])
@@ -15,31 +16,40 @@ router = APIRouter(prefix="/api/resume-ats", tags=["Resume & ATS"])
 async def upload_resume(
     file: UploadFile = File(...),
     version_name: Optional[str] = Form("Resume V1"),
+    target_role: str = Form(""),
+    job_description: str = Form(""),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    content = await file.read()
-    text = content.decode("utf-8", errors="ignore")
-    if not text:
-        text = "Software Engineer Candidate with experience in Python, FastAPI, React, SQL, AWS, and Microservices."
-        
-    parsed = ai_service.parse_resume(text)
+    if not target_role.strip():
+        raise HTTPException(status_code=400, detail="Enter a targeted role.")
+    content = await file.read(10 * 1024 * 1024 + 1)
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Resume must be under 10 MB.")
+    try:
+        text = extract_text(content, file.filename)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "Could not read this document.")
+    if len(text.strip()) < 30:
+        raise HTTPException(status_code=400, detail="No usable text found. For scanned PDFs, upload a text-based PDF or DOCX.")
+    parsed = analyze_resume(text, target_role.strip(), job_description[:30000])
     
     # Save resume
     resume = Resume(
         user_id=current_user.id,
-        version_name=version_name,
+        version_name=target_role.strip(),
         file_name=file.filename,
-        file_path=f"/uploads/{file.filename}",
+        file_path="",
         parsed_data_json=json.dumps(parsed),
-        score=parsed["score"]
+        score=parsed["score"] if parsed["score"] is not None else 0
     )
     db.add(resume)
     
     # Update profile resume score
     profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile:
+    if profile and parsed["score"] is not None:
         profile.resume_score = parsed["score"]
+        profile.ats_score = parsed["score"]
         # Update overall readiness average
         profile.overall_readiness = (profile.resume_score + profile.ats_score + profile.technical_score + profile.coding_score + profile.comm_score + profile.interview_score) // 6
         
@@ -50,7 +60,7 @@ async def upload_resume(
         "message": "Resume parsed successfully",
         "resume_id": resume.id,
         "version_name": resume.version_name,
-        "score": resume.score,
+        "score": parsed["score"],
         "parsed_data": parsed
     }
 
