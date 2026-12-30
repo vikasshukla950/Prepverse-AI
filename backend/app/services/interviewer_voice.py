@@ -1,11 +1,12 @@
 """Local neural speech for the interviewer's spoken questions."""
 import io
+import re
 import threading
 import wave
 from functools import lru_cache
 from pathlib import Path
 
-MODEL_PATH = Path(__file__).resolve().parents[2] / "voices" / "en_US-lessac-medium.onnx"
+MODEL_PATH = Path(__file__).resolve().parents[2] / "voices" / "en_IN-spicor.onnx"
 _lock = threading.Lock()
 
 
@@ -22,8 +23,11 @@ def synthesize_question(text: str) -> bytes:
         voice = _voice()
         output = io.BytesIO()
         with wave.open(output, "wb") as wav:
+            spoken = text.replace("**", "").replace("`", "")
+            for acronym, pronunciation in {"API": "A P I", "SQL": "S Q L", "CPU": "C P U", "DBMS": "D B M S"}.items():
+                spoken = re.sub(r"\b" + acronym + r"\b", pronunciation, spoken)
             voice.synthesize_wav(
-                text, wav,
-                syn_config=SynthesisConfig(length_scale=0.94, sentence_silence=0.20),
+                spoken, wav,
+                syn_config=SynthesisConfig(length_scale=1.12, sentence_silence=0.32),
             )
         return output.getvalue()

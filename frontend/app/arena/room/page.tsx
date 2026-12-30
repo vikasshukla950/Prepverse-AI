@@ -262,11 +262,11 @@ export default function FaceToFaceRoom() {
     setVoiceEngine("Browser voice");
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-US";
-    utterance.rate = 0.92;
+    utterance.lang = "en-IN";
+    utterance.rate = 0.86;
     utterance.pitch = 1.02;
     const voices = window.speechSynthesis.getVoices();
-    const preferred = voices.find(v => v.lang.startsWith("en") && /Natural|Google|Samantha/i.test(v.name)) || voices.find(v => v.lang.startsWith("en"));
+    const preferred = voices.find(v => /en[-_]IN/i.test(v.lang)) || voices.find(v => v.lang.startsWith("en") && /Natural|Google|Samantha/i.test(v.name)) || voices.find(v => v.lang.startsWith("en"));
     if (preferred) utterance.voice = preferred;
     utterance.onstart = () => { if (token === speechToken.current) setSpeaking(true); };
     utterance.onend = finish;
