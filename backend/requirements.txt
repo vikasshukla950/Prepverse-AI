@@ -10,3 +10,5 @@ python-multipart>=0.0.6
 requests>=2.31.0
 reportlab>=4.1.0
 pytest>=8.0.0
+piper-tts==1.9.3
+faster-whisper==1.2.1

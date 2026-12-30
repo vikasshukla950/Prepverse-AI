@@ -21,6 +21,10 @@ __pycache__/
 .Python
 env/
 venv/
+.venv/
+backend/voices/*.onnx
+backend/voices/*.onnx.json
+backend/voices/whisper/
 ENV/
 .env
 .env.local

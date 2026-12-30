@@ -29,3 +29,9 @@
 .badge-glow-indigo {
   box-shadow: 0 0 15px -3px rgba(99, 102, 241, 0.4);
 }
+
+.portrait-speaking { animation: portrait-talk .24s ease-in-out infinite alternate; }
+@keyframes portrait-talk { from { transform: scaleY(.65); } to { transform: scaleY(1.65); } }
+@media (prefers-reduced-motion: reduce) { .portrait-speaking { animation: none; } }
+.control { display:inline-flex; align-items:center; gap:8px; border:1px solid #334155; border-radius:12px; padding:9px 14px; background:#172234; font-size:14px; }
+.control:disabled { opacity:.5; }

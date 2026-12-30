@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
 from .seed import seed_database
+from .routers import interviewer_voice
 from .routers import (
     auth, student, resume_ats, ai_coach, roadmap, 
     vault, questions, coding, interview, mentors, readiness, admin
@@ -37,6 +38,7 @@ app.include_router(vault.router)
 app.include_router(questions.router)
 app.include_router(coding.router)
 app.include_router(interview.router)
+app.include_router(interviewer_voice.router)
 app.include_router(mentors.router)
 app.include_router(readiness.router)
 app.include_router(admin.router)

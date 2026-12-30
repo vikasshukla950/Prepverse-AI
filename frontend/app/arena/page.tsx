@@ -15,6 +15,7 @@ export default function InterviewArenaSetupPage() {
   const [duration, setDuration] = useState(30);
   const [voiceModelEnabled, setVoiceModelEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const companiesList = [
     { name: "Google", desc: "Focuses on algorithmic elegance, distributed consistency, and Googleyness." },
@@ -37,6 +38,7 @@ export default function InterviewArenaSetupPage() {
 
   const handleStart = async () => {
     setLoading(true);
+    setError("");
     const openingQuestion = `Hello and welcome! I am your AI Interviewer today for the ${role} role at ${company}. To get started, please tell me something about yourself, your technical background, and a key software project you are proud of.`;
 
     try {
@@ -47,6 +49,7 @@ export default function InterviewArenaSetupPage() {
           role,
           interview_type: `${interviewType} (${topicFocus})`,
           difficulty,
+          topic_focus: topicFocus,
           duration_minutes: duration,
         }),
       });
@@ -56,6 +59,7 @@ export default function InterviewArenaSetupPage() {
         role,
         topicFocus,
         voiceModelEnabled,
+        duration_minutes: duration,
         first_question: res.first_question || openingQuestion,
         current_round: 1,
         total_rounds: 5,
@@ -63,19 +67,7 @@ export default function InterviewArenaSetupPage() {
       }));
       window.location.href = "/arena/room";
     } catch (err) {
-      sessionStorage.setItem("prepverse_active_interview", JSON.stringify({
-        interview_id: 1,
-        company,
-        role,
-        topicFocus,
-        difficulty,
-        voiceModelEnabled,
-        current_round: 1,
-        total_rounds: 5,
-        round_title: "Candidate Introduction & Background",
-        first_question: openingQuestion
-      }));
-      window.location.href = "/arena/room";
+      setError("The interview could not be started. Check that the backend is running and try again.");
     } finally {
       setLoading(false);
     }
@@ -91,13 +83,13 @@ export default function InterviewArenaSetupPage() {
         <main className="flex-1 p-6 space-y-8 overflow-y-auto">
           
           <div className="border-b border-slate-800 pb-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400">Multimodal Simulation Suite</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400">Live Face-to-Face Interview</span>
             <h1 className="text-2xl font-black text-white flex items-center">
               <Video className="h-6 w-6 text-purple-400 mr-2" />
-              AI Mock Interview Arena - One-to-One Talking Setup
+              AI Interview Arena
             </h1>
             <p className="text-xs text-slate-400 mt-1">
-              Live two-way conversational interview powered by real-time speech detection, an AI voice model, adaptive follow-up questions, speech pacing (WPM), and filler word analysis.
+              Practice face-to-face with a speaking AI interviewer, your webcam preview, timed questions, and optional hands-free responses.
             </p>
           </div>
 
@@ -172,9 +164,9 @@ export default function InterviewArenaSetupPage() {
                     onChange={(e) => setDifficulty(e.target.value)}
                     className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
                   >
-                    <option>Easy (Foundations)</option>
-                    <option>Medium (Standard Industry)</option>
-                    <option>Hard (Bar Raiser)</option>
+                    <option value="Easy">Easy (Foundations)</option>
+                    <option value="Medium">Medium (Standard Industry)</option>
+                    <option value="Hard">Hard (Bar Raiser)</option>
                   </select>
                 </div>
 
@@ -231,6 +223,7 @@ export default function InterviewArenaSetupPage() {
               </div>
 
               {/* Launch CTA */}
+              {error && <p role="alert" className="text-sm text-amber-300">{error}</p>}
               <button
                 onClick={handleStart}
                 disabled={loading}
