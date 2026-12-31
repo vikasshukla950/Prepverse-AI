@@ -48,8 +48,8 @@ export default function ResumePage() {
 
   return <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
     <Navbar/>
-    <div className="flex-1 flex max-w-7xl mx-auto w-full"><Sidebar/>
-      <main className="flex-1 min-w-0 p-6 space-y-7">
+    <div className="workspace-shell"><Sidebar/>
+      <main className="workspace-content flex-1 min-w-0 p-6 space-y-7">
         <header className="border-b border-slate-800 pb-4">
           <h1 className="text-2xl font-black text-white">Resume & ATS Analysis</h1>
           <p className="text-sm text-slate-400 mt-1">Upload a resume and enter your target role to review its extracted evidence.</p>

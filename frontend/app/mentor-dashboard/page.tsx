@@ -12,7 +12,7 @@ export default function MentorDashboardPage() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <Navbar />
 
-      <main className="flex-1 max-w-7xl mx-auto w-full p-6 space-y-8">
+      <main className="portal-content flex-1 max-w-7xl mx-auto w-full p-6 space-y-8">
         
         <div className="border-b border-slate-800 pb-4 flex items-center justify-between">
           <div>

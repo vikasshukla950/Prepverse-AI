@@ -59,10 +59,10 @@ export default function CoachPage() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <Navbar />
 
-      <div className="flex-1 flex max-w-7xl mx-auto w-full">
+      <div className="workspace-shell">
         <Sidebar />
 
-        <main className="flex-1 p-6 space-y-6 flex flex-col h-[calc(100vh-4rem)]">
+        <main className="workspace-content flex-1 p-6 space-y-6 flex flex-col h-[calc(100vh-4rem)]">
           
           <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
             <div>

@@ -66,10 +66,10 @@ export default function CodingCatalogPage() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <Navbar />
 
-      <div className="flex-1 flex max-w-7xl mx-auto w-full">
+      <div className="workspace-shell">
         <Sidebar />
 
-        <main className="flex-1 p-6 space-y-6 overflow-y-auto">
+        <main className="workspace-content flex-1 p-6 space-y-6 overflow-y-auto">
           
           <div className="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>

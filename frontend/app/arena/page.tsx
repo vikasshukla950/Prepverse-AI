@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
+import OrbitArt from "@/components/OrbitArt";
 import { Video, Sparkles, Play, Clock, Building2, BookOpen, Mic, Cpu, Volume2, Radio, CheckCircle2 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
@@ -77,26 +78,25 @@ export default function InterviewArenaSetupPage() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       <Navbar />
 
-      <div className="flex-1 flex max-w-7xl mx-auto w-full">
+      <div className="workspace-shell">
         <Sidebar />
 
-        <main className="flex-1 p-6 space-y-8 overflow-y-auto">
+        <main className="workspace-content arena-content flex-1 p-6 space-y-8 overflow-y-auto">
           
-          <div className="border-b border-slate-800 pb-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400">Live Face-to-Face Interview</span>
-            <h1 className="text-2xl font-black text-white flex items-center">
-              <Video className="h-6 w-6 text-purple-400 mr-2" />
-              AI Interview Arena
-            </h1>
-            <p className="text-xs text-slate-400 mt-1">
-              Practice face-to-face with a speaking AI interviewer, your webcam preview, timed questions, and optional hands-free responses.
-            </p>
-          </div>
+          <section className="arena-banner">
+            <div className="arena-banner-copy">
+              <div className="hero-kicker"><Video size={15}/> INTERVIEW PRACTICE</div>
+              <h1>AI Interview Arena</h1>
+              <p>Build confidence with a spoken, company-focused mock interview. Choose your settings to begin.</p>
+            </div>
+            <div className="arena-banner-art"><OrbitArt/></div>
+          </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="arena-layout grid grid-cols-1 lg:grid-cols-12 gap-8">
             
             {/* Setup Form */}
-            <div className="lg:col-span-7 rounded-3xl border border-slate-800 bg-slate-900/60 p-6 glass-card space-y-6">
+            <div className="arena-setup lg:col-span-7 rounded-3xl border border-slate-800 bg-slate-900/60 p-6 glass-card space-y-6">
+              <div className="arena-section-title"><span className="section-kicker">SESSION SETTINGS</span><h2>Configure your interview</h2><p>Set the company, focus and pace for your practice session.</p></div>
               
               {/* Company Selector */}
               <div>
@@ -104,11 +104,12 @@ export default function InterviewArenaSetupPage() {
                   <Building2 className="h-4 w-4 mr-1 text-indigo-400" />
                   1. Select Target Company
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div className="company-grid grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {companiesList.map((c) => (
                     <button
                       key={c.name}
                       type="button"
+                      aria-pressed={company === c.name}
                       onClick={() => setCompany(c.name)}
                       className={`p-3 rounded-2xl border text-left transition-all ${
                         company === c.name
@@ -236,7 +237,7 @@ export default function InterviewArenaSetupPage() {
             </div>
 
             {/* Right Card: Feature Highlights */}
-            <div className="lg:col-span-5 space-y-4">
+            <div className="arena-guide lg:col-span-5 space-y-4">
               <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 glass-card space-y-4">
                 <h3 className="text-sm font-bold text-white flex items-center">
                   <Sparkles className="h-4 w-4 text-purple-400 mr-2" />

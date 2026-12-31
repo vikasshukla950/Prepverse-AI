@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
+import OrbitArt from "@/components/OrbitArt";
 import {
   Sparkles,
   ArrowRight,
@@ -692,7 +693,13 @@ export default function AuthPage() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       <Navbar />
 
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
+      <main className="login-layout">
+        <aside className="login-story">
+          <div className="hero-kicker"><Sparkles size={15}/> PREPVERSE WORKSPACE</div>
+          <h1>Your preparation starts here.</h1>
+          <p>Access your practice history, personalized roadmap, and interview tools in one workspace.</p>
+          <div className="login-orbit"><OrbitArt/></div>
+        </aside>
         <Suspense
           fallback={
             <div className="text-white text-xs font-semibold flex items-center space-x-2">
