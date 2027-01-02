@@ -26,7 +26,7 @@ class Settings:
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
     COACH_OPENAI_MODEL: str = os.getenv("COACH_OPENAI_MODEL", "gpt-4.1-mini")
-    COACH_GEMINI_MODEL: str = os.getenv("COACH_GEMINI_MODEL", "gemini-2.5-flash")
+    COACH_GEMINI_MODEL: str = os.getenv("COACH_GEMINI_MODEL", "gemini-3.5-flash-lite")
     COACH_ANTHROPIC_MODEL: str = os.getenv("COACH_ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929")
     JUDGE0_URL: str = os.getenv("JUDGE0_URL", "")
     JUDGE0_API_KEY: str = os.getenv("JUDGE0_API_KEY", "")
