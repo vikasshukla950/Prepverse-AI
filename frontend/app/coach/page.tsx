@@ -1,152 +1,121 @@
 "use client";
 
-import React, { useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { Bot, History, MessageCircle, Plus, Send, Sparkles } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
-import { Bot, Send, Sparkles, User, HelpCircle } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
+type Message = { sender: "user" | "coach"; text: string; provider?: string; model?: string };
+type Provider = { id: string; model: string };
+type Conversation = { id: string; title: string };
+const labels: Record<string, string> = { openai: "OpenAI · GPT", gemini: "Google · Gemini", anthropic: "Anthropic · Claude" };
+const suggestions = ["What should I study today?", "How can I improve my interview performance?", "Create a two-week preparation plan."];
+
+function MessageText({ text }: { text: string }) {
+  return <>{text.split(/(\*\*[^*]+\*\*)/g).map((part, i) => part.startsWith("**") && part.endsWith("**")
+    ? <strong key={i}>{part.slice(2, -2)}</strong> : <span key={i}>{part}</span>)}</>;
+}
+
 export default function CoachPage() {
-  const [messages, setMessages] = useState<any[]>([
-    {
-      sender: "coach",
-      text: "Hello there! I am your PrepVerse AI Career Coach. I've analyzed your 360° readiness profile for **Google - Software Development Engineer (SDE)**. How can I help your preparation today?"
-    }
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [providers, setProviders] = useState<Provider[] | null>(null);
+  const [provider, setProvider] = useState("auto");
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const bottom = useRef<HTMLDivElement>(null);
+  async function refreshConversations() {
+    try { setConversations(await fetchApi("/coach/conversations")); } catch { /* Sign in to load history. */ }
+  }
+  useEffect(() => {
+    fetchApi("/coach/providers").then(r => setProviders(r.providers)).catch(() => {
+      setProviders([]); setError("Could not load AI configuration. Sign in and check the backend connection.");
+    });
+    refreshConversations();
+  }, []);
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages, busy]);
 
-  const sampleQuestions = [
-    "What should I study today?",
-    "Why am I getting low interview scores?",
-    "Am I ready for an SDE interview at Google?",
-    "How can I improve my communication?"
-  ];
-
-  const handleSend = async (queryText?: string) => {
-    const text = queryText || input;
-    if (!text.trim()) return;
-
-    const newMsgs = [...messages, { sender: "user", text }];
-    setMessages(newMsgs);
-    if (!queryText) setInput("");
-    setLoading(true);
-
+  async function openConversation(id: string) {
+    if (busy) return;
+    setBusy(true); setError("");
     try {
-      const res = await fetchApi("/coach/query", {
-        method: "POST",
-        body: JSON.stringify({ message: text }),
-      });
-      setMessages([...newMsgs, { sender: "coach", text: res.reply }]);
-    } catch (err) {
-      setMessages([
-        ...newMsgs,
-        {
-          sender: "coach",
-          text: `Based on your 360° Readiness metrics for target role **SDE** at **Google**:\n\n` +
-            `1. **Core CS (Technical: 74%)**: Revise DBMS Indexing & Normalization notes in the Material Vault.\n` +
-            `2. **Coding (Coding: 78%)**: Solve 2 Medium DP/Graph problems in the Coding IDE.\n` +
-            `3. **Communication (72%)**: Record a 10-minute AI Mock Interview in the Arena focusing on STAR HR questions.\n\n` +
-            `Your overall readiness is currently **76%**. Focusing on your DBMS weak area will boost your score by +4%.`
-        }
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      <Navbar />
-
-      <div className="workspace-shell">
-        <Sidebar />
-
-        <main className="workspace-content flex-1 p-6 space-y-6 flex flex-col h-[calc(100vh-4rem)]">
-          
-          <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-black text-white flex items-center">
-                <Bot className="h-6 w-6 text-indigo-400 mr-2" />
-                AI Career Coach
-              </h1>
-              <p className="text-xs text-slate-400">Contextually aware AI analyzing your actual resume, coding performance & interview transcripts.</p>
+      const result = await fetchApi(`/coach/conversations/${id}`);
+      setMessages(result.messages); setConversationId(id);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load conversation."); }
+    finally { setBusy(false); }
+  }
+  function newChat() {
+    if (busy) return;
+    setMessages([]); setConversationId(null); setError(""); setInput("");
+  }
+  async function send(value = input) {
+    const text = value.trim();
+    if (!text || busy || !providers?.length) return;
+    const previous = messages;
+    setMessages([...previous, { sender: "user", text }]);
+    setInput(""); setError(""); setBusy(true);
+    try {
+      const result = await fetchApi("/coach/query", { method: "POST", body: JSON.stringify({
+        message: text, provider, conversation_id: conversationId,
+      }) });
+      setConversationId(result.conversation_id);
+      setMessages([...previous, { sender: "user", text }, { sender: "coach", text: result.reply, provider: result.provider, model: result.model }]);
+      await refreshConversations();
+    } catch (e) {
+      setMessages(previous); setInput(text);
+      setError(e instanceof Error ? e.message : "Could not get an AI response.");
+    } finally { setBusy(false); }
+  }
+  function submit(e: FormEvent) { e.preventDefault(); void send(); }
+  return <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <Navbar/>
+    <div className="workspace-shell"><Sidebar/>
+      <main className="workspace-content coach-page flex-1 space-y-6">
+        <header className="border-b border-slate-800 pb-4"><span className="section-kicker">CAREER WORKSPACE</span>
+          <h1 className="text-white flex items-center gap-2"><Bot size={27} className="text-indigo-400"/> AI Career Coach</h1>
+          <p className="text-slate-400 mt-2 text-sm">Get personalized guidance from your chosen AI model using your readiness profile.</p>
+        </header>
+        <div className="coach-layout">
+          <section className="coach-chat">
+            <div className="coach-toolbar">
+              <div><strong>Conversation</strong><small>Choose a model for your next reply</small></div>
+              <select aria-label="AI provider" value={provider} disabled={busy || !providers?.length} onChange={e => setProvider(e.target.value)}>
+                <option value="auto">Auto select</option>
+                {providers?.map(p => <option value={p.id} key={p.id}>{labels[p.id]} · {p.model}</option>)}
+              </select>
             </div>
-          </div>
-
-          {/* Prompt Suggestions */}
-          <div className="flex flex-wrap gap-2">
-            {sampleQuestions.map((q) => (
-              <button
-                key={q}
-                onClick={() => handleSend(q)}
-                className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs text-slate-300 hover:border-indigo-500 hover:text-indigo-300 transition-all flex items-center space-x-1"
-              >
-                <HelpCircle className="h-3 w-3 text-indigo-400" />
-                <span>{q}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* Messages Container */}
-          <div className="flex-1 rounded-3xl border border-slate-800 bg-slate-900/40 p-6 overflow-y-auto space-y-4 glass-card">
-            {messages.map((m, idx) => (
-              <div
-                key={idx}
-                className={`flex space-x-3 ${m.sender === "user" ? "justify-end" : "justify-start"}`}
-              >
-                {m.sender === "coach" && (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-400">
-                    <Sparkles className="h-4 w-4" />
-                  </div>
-                )}
-
-                <div
-                  className={`max-w-xl rounded-2xl p-4 text-xs leading-relaxed whitespace-pre-line ${
-                    m.sender === "user"
-                      ? "bg-indigo-600 text-white rounded-tr-none"
-                      : "bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-none"
-                  }`}
-                >
-                  {m.text}
-                </div>
-
-                {m.sender === "user" && (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-slate-300">
-                    <User className="h-4 w-4" />
-                  </div>
-                )}
-              </div>
-            ))}
-            {loading && (
-              <div className="flex items-center space-x-2 text-xs text-indigo-400 font-semibold">
-                <Sparkles className="h-4 w-4 animate-spin" />
-                <span>Analyzing your candidate data...</span>
-              </div>
-            )}
-          </div>
-
-          {/* Input Box */}
-          <div className="flex items-center space-x-2">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSend()}
-              placeholder="Ask your AI Career Coach anything (e.g. 'What should I study today?')"
-              className="flex-1 rounded-2xl bg-slate-900 border border-slate-800 px-5 py-3 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-            />
-            <button
-              onClick={() => handleSend()}
-              disabled={loading || !input.trim()}
-              className="rounded-2xl bg-indigo-600 px-6 py-3 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-50 shadow-lg shadow-indigo-600/30 transition-all"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </div>
-
-        </main>
-      </div>
+            <div className="coach-messages" aria-live="polite">
+              {!messages.length && <div className="coach-welcome"><span className="coach-welcome-icon"><Sparkles size={24}/></span>
+                <h2>How can I help your career prep?</h2><p>Ask about your readiness, interview practice, or your next study plan.</p>
+                <div className="coach-suggestions">{suggestions.map(q => <button key={q} disabled={busy || !providers?.length} onClick={() => void send(q)}><MessageCircle size={15}/>{q}</button>)}</div>
+              </div>}
+              {messages.map((m, i) => <div key={i} className={`coach-message ${m.sender}`}>
+                <div className="coach-message-label">{m.sender === "user" ? "You" : `Career Coach${m.model ? ` · ${m.model}` : ""}`}</div>
+                <div className="coach-bubble"><MessageText text={m.text}/></div>
+              </div>)}
+              {busy && <p className="text-sm text-indigo-300">Working…</p>}
+              <div ref={bottom}/>
+            </div>
+            <div className="coach-composer">
+              {providers?.length === 0 && !error && <p className="coach-notice">No AI provider is configured. Add an API key to the backend environment and restart the backend.</p>}
+              {error && <p role="alert" className="coach-notice">{error}</p>}
+              <form onSubmit={submit}><input value={input} onChange={e => setInput(e.target.value)} maxLength={6000}
+                placeholder="Ask your career coach…" aria-label="Ask your career coach"/>
+                <button type="submit" disabled={busy || !input.trim() || !providers?.length} aria-label="Send message"><Send size={18}/></button>
+              </form>
+              <small>Your question, recent conversation and relevant readiness metrics are sent to the selected provider.</small>
+            </div>
+          </section>
+          <aside className="coach-history"><div className="coach-history-heading"><History size={17}/> Recent chats</div>
+            <button className="new-chat" onClick={newChat} disabled={busy}><Plus size={16}/> New conversation</button>
+            {conversations.map(c => <button className={`history-item ${c.id === conversationId ? "active" : ""}`} key={c.id} onClick={() => void openConversation(c.id)} disabled={busy}>{c.title}</button>)}
+            {!conversations.length && <p className="text-xs text-slate-400">Your saved conversations will appear here.</p>}
+          </aside>
+        </div>
+      </main>
     </div>
-  );
+  </div>;
 }

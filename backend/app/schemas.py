@@ -1,5 +1,5 @@
-from pydantic import BaseModel, EmailStr
-from typing import Optional, List, Any
+from pydantic import BaseModel, EmailStr, Field
+from typing import Optional, List, Any, Literal
 from datetime import datetime
 
 # Auth & User
@@ -153,7 +153,9 @@ class MentorBookingRequest(BaseModel):
 
 # AI Coach
 class CoachQueryRequest(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=6000)
+    provider: Literal["auto", "openai", "gemini", "anthropic"] = "auto"
+    conversation_id: Optional[str] = Field(default=None, max_length=32)
 
 class ChatMessageRequest(BaseModel):
     receiver_id: int

@@ -257,6 +257,28 @@ class MentorBooking(Base):
     student = relationship("User", foreign_keys=[student_id], back_populates="bookings_as_student")
     mentor = relationship("Mentor", foreign_keys=[mentor_id], back_populates="bookings")
 
+class CoachConversation(Base):
+    __tablename__ = "coach_conversations"
+
+    id = Column(String(32), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    title = Column(String(120), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class CoachTurn(Base):
+    __tablename__ = "coach_turns"
+
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(String(32), ForeignKey("coach_conversations.id"), nullable=False, index=True)
+    role = Column(String(12), nullable=False)
+    content = Column(Text, nullable=False)
+    provider = Column(String(20), nullable=True)
+    model = Column(String(100), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 class ChatMessage(Base):
     __tablename__ = "chat_messages"
     

@@ -307,3 +307,37 @@ input:focus, textarea:focus, select:focus { border-color: #8270f5; }
   .login-layout { grid-template-columns: minmax(0,1fr); max-width: 720px; }
   .login-story { display: none; }
 }
+
+.coach-layout { display: grid; grid-template-columns: minmax(0,1fr) 220px; gap: 16px; align-items: start; }
+.coach-chat, .coach-history { border: 1px solid var(--line); border-radius: 17px; background: #171f30; overflow: hidden; }
+.coach-chat { display: flex; flex-direction: column; height: clamp(440px, calc(100vh - 265px), 850px); }
+.coach-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.coach-toolbar strong, .coach-toolbar small { display: block; }
+.coach-toolbar small, .coach-composer small { color: var(--muted); font-size: 11px; }
+.coach-toolbar select, .coach-composer input { background: #0d1320; border: 1px solid #35435c; color: #e7ecf6; padding: 10px 12px; font-size: 13px; }
+.coach-messages { flex: 1; overflow-y: auto; padding: 20px; }
+.coach-welcome { padding: 14px 0; }
+.coach-welcome-icon { display: grid; place-items: center; width: 44px; height: 44px; color: #b7aaff; background: #302858; border-radius: 13px; }
+.coach-welcome h2 { font-size: 22px; font-weight: 730; color: #f1f3fb; margin: 14px 0 4px; }
+.coach-welcome p { color: var(--muted); font-size: 14px; }
+.coach-suggestions { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.coach-suggestions button, .history-item, .new-chat { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; text-align: left; color: #c3cee0; }
+.coach-suggestions button:hover, .history-item:hover, .new-chat:hover { background: #263248; }
+.coach-message { margin: 12px 0 20px; max-width: 88%; }
+.coach-message.user { margin-left: auto; }
+.coach-message-label { color: var(--muted); font-size: 11px; margin-bottom: 5px; }
+.coach-bubble { background: #202b3e; border: 1px solid #303b53; border-radius: 14px; padding: 13px 15px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.65; }
+.coach-message.user .coach-bubble { background: #5542c3; border-color: #6855df; }
+.coach-composer { padding: 14px 18px; border-top: 1px solid var(--line); }
+.coach-composer form { display: flex; gap: 8px; }
+.coach-composer input { flex: 1; min-width: 0; }
+.coach-composer form button { background: #6855df; color: white; padding: 0 15px; border-radius: 10px; }
+.coach-composer form button:disabled { opacity: .5; }
+.coach-composer small { display: block; margin-top: 8px; }
+.coach-notice { color: #f3c27b; font-size: 12px; margin-bottom: 9px; }
+.coach-history { padding: 14px; }
+.coach-history-heading { display: flex; gap: 8px; align-items: center; color: #d4ddec; font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+.new-chat, .history-item { width: 100%; margin-bottom: 8px; }
+.new-chat, .history-item.active { color: #c7bfff; background: #302858; border-color: #493c82; }
+.history-item { overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .coach-layout { grid-template-columns: minmax(0,1fr); } }
