@@ -229,7 +229,7 @@ class Mentor(Base):
     company = Column(String, default="Google")
     experience_years = Column(Integer, default=6)
     bio = Column(Text, default="Passionate about helping students crack Tier-1 tech company interviews.")
-    hourly_rate = Column(Float, default=499.0)
+    hourly_rate = Column(Float, default=0.0)
     rating = Column(Float, default=4.9)
     total_reviews = Column(Integer, default=34)
     skills = Column(Text, default="DSA, System Design, Resume Review, AI/ML")
@@ -251,7 +251,7 @@ class MentorBooking(Base):
     status = Column(String, default="Confirmed") # Pending, Confirmed, Completed, Cancelled
     notes = Column(Text, nullable=True)
     meeting_link = Column(String, default="https://meet.prepverse.ai/session-room-live")
-    payment_status = Column(String, default="Paid")
+    payment_status = Column(String, default="Free")
     created_at = Column(DateTime, default=datetime.utcnow)
     
     student = relationship("User", foreign_keys=[student_id], back_populates="bookings_as_student")

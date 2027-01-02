@@ -73,7 +73,7 @@ def register(user_data: UserRegister, db: Session = Depends(get_db)):
             title=user_data.title or "Senior Industry Mentor",
             experience_years=user_data.experience_years or 5,
             skills=user_data.skills or "System Design, Mock Interviews, Architecture, DSA",
-            hourly_rate=user_data.hourly_rate or 499.0,
+            hourly_rate=0.0,
             bio=f"Senior mentor at {user_data.company or 'Tech Leader'}. Passionate about helping candidates ace technical rounds.",
             is_verified=True
         )

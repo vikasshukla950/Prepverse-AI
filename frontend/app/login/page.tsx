@@ -125,7 +125,6 @@ function AuthFormContent() {
   const [jobTitle, setJobTitle] = useState("Senior Software Engineer");
   const [experienceYears, setExperienceYears] = useState(5);
   const [skills, setSkills] = useState("System Design, DSA, Microservices, Python");
-  const [hourlyRate, setHourlyRate] = useState(499);
 
   // Placement cell specific fields
   const [institution, setInstitution] = useState("National Institute of Technology");
@@ -183,7 +182,6 @@ function AuthFormContent() {
           payload.title = jobTitle;
           payload.experience_years = Number(experienceYears);
           payload.skills = skills;
-          payload.hourly_rate = Number(hourlyRate);
         } else if (activeRole === "placement_cell") {
           payload.institution = institution;
           payload.designation = designation;
@@ -462,19 +460,6 @@ function AuthFormContent() {
                     min={1}
                     value={experienceYears}
                     onChange={(e) => setExperienceYears(Number(e.target.value))}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Mock Fee (₹ / hr)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={50}
-                    value={hourlyRate}
-                    onChange={(e) => setHourlyRate(Number(e.target.value))}
                     className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
                   />
                 </div>

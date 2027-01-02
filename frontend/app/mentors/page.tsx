@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
-import { UserCheck, Star, Calendar, ShieldCheck, CheckCircle2, DollarSign, Building2, Search, Filter, Clock, Award, MessageSquare } from "lucide-react";
+import { UserCheck, Star, Calendar, ShieldCheck, CheckCircle2, Building2, Search, Filter, Clock, Award, MessageSquare } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
 export default function MentorsPage() {
@@ -12,9 +12,14 @@ export default function MentorsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [bookingMentor, setBookingMentor] = useState<any>(null);
   const [sessionType, setSessionType] = useState("1-on-1 Mock Interview (Technical + HR)");
-  const [selectedDate, setSelectedDate] = useState("2026-10-24");
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  });
   const [selectedTime, setSelectedTime] = useState("06:00 PM");
   const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [bookingError, setBookingError] = useState("");
+  const [bookingPending, setBookingPending] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const companies = ["All", "Google", "Amazon", "Microsoft", "Meta", "Adobe", "TCS"];
@@ -39,7 +44,6 @@ export default function MentorsPage() {
           company: "Google",
           experience_years: 8,
           bio: "100+ interviews conducted at Google & Meta. Helping students master DSA, System Design & behavioral STAR interviews.",
-          hourly_rate: 799,
           rating: 4.96,
           total_reviews: 64,
           skills: ["System Design", "DSA", "Resume Review", "Google Strategy"],
@@ -52,7 +56,6 @@ export default function MentorsPage() {
           company: "Amazon",
           experience_years: 11,
           bio: "Specializing in Distributed Systems, System Architecture and Amazon Leadership Principles interviews.",
-          hourly_rate: 899,
           rating: 4.92,
           total_reviews: 88,
           skills: ["System Design", "Distributed Systems", "Amazon LPs", "Microservices"],
@@ -65,7 +68,6 @@ export default function MentorsPage() {
           company: "Microsoft",
           experience_years: 9,
           bio: "Azure Cloud & Distributed Systems specialist. Former campus placement panelist with 120+ mock sessions.",
-          hourly_rate: 749,
           rating: 4.94,
           total_reviews: 51,
           skills: ["Cloud Systems", "C#", "Azure", "Core CS & Concurrency"],
@@ -78,7 +80,6 @@ export default function MentorsPage() {
           company: "Meta",
           experience_years: 10,
           bio: "Feed Infra & Scalable Databases. Expert at debugging performance choke points and behavioral leadership evaluations.",
-          hourly_rate: 999,
           rating: 4.98,
           total_reviews: 105,
           skills: ["High Scale Systems", "Mock Coding", "Behavioral Round", "Meta Bar Raiser"],
@@ -91,7 +92,6 @@ export default function MentorsPage() {
           company: "Adobe",
           experience_years: 7,
           bio: "Creative Cloud core graphics pipeline. Specialist in Object Oriented Low-Level Design and C++ algorithms.",
-          hourly_rate: 699,
           rating: 4.89,
           total_reviews: 42,
           skills: ["Low Level Design", "C++", "Clean Code", "Design Patterns"],
@@ -104,7 +104,6 @@ export default function MentorsPage() {
           company: "TCS",
           experience_years: 6,
           bio: "Cracked 8+ campus drives. Mentored 400+ freshers on aptitude, SQL fundamentals, and technical interview confidence.",
-          hourly_rate: 449,
           rating: 4.88,
           total_reviews: 130,
           skills: ["Campus Placements", "DBMS", "Java", "Communication & Aptitude"],
@@ -117,6 +116,8 @@ export default function MentorsPage() {
   }
 
   const handleConfirmBooking = async () => {
+    setBookingError("");
+    setBookingPending(true);
     try {
       await fetchApi("/mentors/book", {
         method: "POST",
@@ -129,7 +130,9 @@ export default function MentorsPage() {
       });
       setBookingSuccess(true);
     } catch (err) {
-      setBookingSuccess(true);
+      setBookingError(err instanceof Error ? err.message : "Could not book the session. Please try again.");
+    } finally {
+      setBookingPending(false);
     }
   };
 
@@ -239,14 +242,15 @@ export default function MentorsPage() {
 
                 <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] text-slate-500 uppercase font-semibold">Session Rate</span>
-                    <div className="text-sm font-extrabold text-white">₹{m.hourly_rate} <span className="text-xs font-normal text-slate-400">/ hr</span></div>
+                    <span className="text-[10px] text-slate-500 uppercase font-semibold">1-on-1 session</span>
+                    <div className="text-sm font-extrabold text-emerald-400">Free</div>
                   </div>
 
                   <button
                     onClick={() => {
                       setBookingMentor(m);
                       setBookingSuccess(false);
+                      setBookingError("");
                     }}
                     className="rounded-xl bg-amber-600 hover:bg-amber-500 px-3.5 py-2 text-xs font-bold text-white transition-all shadow-md shadow-amber-600/20"
                   >
@@ -278,7 +282,7 @@ export default function MentorsPage() {
                     <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
                     <h4 className="text-base font-bold text-white">Session Confirmed!</h4>
                     <p className="text-xs text-slate-400">
-                      Your session with {bookingMentor.name} is scheduled for {selectedDate} at {selectedTime}. Check your email for calendar invite and video room link.
+                      Your session with {bookingMentor.name} is scheduled for {selectedDate} at {selectedTime}. View it in My Sessions.
                     </p>
                     <button
                       onClick={() => setBookingMentor(null)}
@@ -328,26 +332,17 @@ export default function MentorsPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-slate-900 p-3 border border-slate-800 space-y-1">
-                      <div className="flex justify-between text-slate-400">
-                        <span>Session Rate:</span>
-                        <span className="font-bold text-white">₹{bookingMentor.hourly_rate}</span>
-                      </div>
-                      <div className="flex justify-between text-slate-400">
-                        <span>Platform Fee:</span>
-                        <span className="text-emerald-400 font-semibold">₹0 (Free Demo Tier)</span>
-                      </div>
-                      <div className="flex justify-between border-t border-slate-800 pt-1 text-white font-bold">
-                        <span>Total Due:</span>
-                        <span className="text-amber-400">₹{bookingMentor.hourly_rate}</span>
-                      </div>
+                    <div className="rounded-xl bg-emerald-500/10 p-3 border border-emerald-500/30 text-emerald-300">
+                      Free mentorship session. No payment is required.
                     </div>
+                    {bookingError && <p role="alert" className="text-rose-300">{bookingError}</p>}
 
                     <button
                       onClick={handleConfirmBooking}
+                      disabled={bookingPending}
                       className="w-full rounded-xl bg-amber-600 hover:bg-amber-500 py-3 font-bold text-white shadow-lg shadow-amber-600/30 transition-all"
                     >
-                      Confirm & Schedule Session
+                      {bookingPending ? "Booking…" : "Confirm Free Session"}
                     </button>
                   </div>
                 )}

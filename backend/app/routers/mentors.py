@@ -33,7 +33,7 @@ def get_mentors(
             "company": m.company,
             "experience_years": m.experience_years,
             "bio": m.bio,
-            "hourly_rate": m.hourly_rate,
+            "hourly_rate": 0,
             "rating": m.rating,
             "total_reviews": m.total_reviews,
             "skills": m.skills.split(",") if m.skills else [],
@@ -41,7 +41,7 @@ def get_mentors(
         })
     return out
 
-@router.get("/{mentor_id}")
+@router.get("/{mentor_id:int}")
 def get_mentor_detail(mentor_id: int, db: Session = Depends(get_db)):
     m = db.query(Mentor).filter(Mentor.id == mentor_id).first()
     if not m:
@@ -64,7 +64,7 @@ def get_mentor_detail(mentor_id: int, db: Session = Depends(get_db)):
         "company": m.company,
         "experience_years": m.experience_years,
         "bio": m.bio,
-        "hourly_rate": m.hourly_rate,
+        "hourly_rate": 0,
         "rating": m.rating,
         "total_reviews": m.total_reviews,
         "skills": m.skills.split(",") if m.skills else [],
@@ -96,7 +96,7 @@ def book_mentor_session(data: MentorBookingRequest, current_user: User = Depends
         session_type=data.session_type,
         notes=data.notes,
         status="Confirmed",
-        payment_status="Paid"
+        payment_status="Free"
     )
     db.add(booking)
     db.commit()

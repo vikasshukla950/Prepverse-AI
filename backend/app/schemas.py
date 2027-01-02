@@ -15,7 +15,6 @@ class UserRegister(BaseModel):
     title: Optional[str] = None
     experience_years: Optional[int] = None
     skills: Optional[str] = None
-    hourly_rate: Optional[float] = None
     institution: Optional[str] = None
     designation: Optional[str] = None
     batch_size: Optional[str] = None

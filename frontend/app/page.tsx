@@ -44,7 +44,7 @@ export default function LandingPage() {
     {
       icon: UserCheck,
       title: "Expert Mentor Marketplace",
-      description: "Book paid 1-on-1 mock interviews and strategy sessions with verified engineers from Google, Amazon, and Microsoft."
+      description: "Book free 1-on-1 mock interviews and strategy sessions with verified engineers from Google, Amazon, and Microsoft."
     }
   ];
 
@@ -171,8 +171,8 @@ export default function LandingPage() {
 
             {/* Mentor Session */}
             <div className="rounded-3xl border border-slate-800 bg-slate-900/50 p-8 flex flex-col">
-              <h3 className="text-xl font-bold text-white">1-on-1 Mentor Pass</h3>
-              <div className="mt-4 text-3xl font-black text-white">$29 <span className="text-xs font-medium text-slate-400">/ 45-min session</span></div>
+              <h3 className="text-xl font-bold text-white">1-on-1 Mentorship</h3>
+              <div className="mt-4 text-3xl font-black text-emerald-400">Free <span className="text-xs font-medium text-slate-400">/ session</span></div>
               <ul className="mt-6 space-y-3 text-xs text-slate-300 flex-1">
                 <li className="flex items-center"><CheckCircle2 className="mr-2 h-4 w-4 text-emerald-400" /> Human Mock Interview by Google/Amazon Engineer</li>
                 <li className="flex items-center"><CheckCircle2 className="mr-2 h-4 w-4 text-emerald-400" /> Detailed Verbal Feedback & Rating</li>

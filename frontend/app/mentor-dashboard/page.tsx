@@ -2,10 +2,9 @@
 
 import React, { useState } from "react";
 import Navbar from "@/components/Navbar";
-import { UserCheck, Calendar, DollarSign, Clock, Star, CheckCircle2 } from "lucide-react";
+import { UserCheck } from "lucide-react";
 
 export default function MentorDashboardPage() {
-  const [rate, setRate] = useState(799);
   const [bio, setBio] = useState("100+ interviews conducted at Google & Meta. Master DSA, System Design & behavioral STAR interviews.");
 
   return (
@@ -21,7 +20,7 @@ export default function MentorDashboardPage() {
               <UserCheck className="h-6 w-6 text-amber-400 mr-2" />
               Sarah Chen (Google SDE) - Mentor Dashboard
             </h1>
-            <p className="text-xs text-slate-400 mt-1">Manage session availability, upcoming student bookings, and earnings.</p>
+            <p className="text-xs text-slate-400 mt-1">Manage session availability and upcoming student bookings.</p>
           </div>
 
           <div className="flex items-center space-x-3">
@@ -38,8 +37,8 @@ export default function MentorDashboardPage() {
             <div className="text-3xl font-black text-white mt-1">48</div>
           </div>
           <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 glass-card">
-            <span className="text-xs text-slate-400 font-semibold">Total Earnings</span>
-            <div className="text-3xl font-black text-emerald-400 mt-1">₹38,352</div>
+            <span className="text-xs text-slate-400 font-semibold">Session cost</span>
+            <div className="text-3xl font-black text-emerald-400 mt-1">Free</div>
           </div>
           <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 glass-card">
             <span className="text-xs text-slate-400 font-semibold">Upcoming Bookings</span>
@@ -67,17 +66,9 @@ export default function MentorDashboardPage() {
           </div>
 
           <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 glass-card space-y-4">
-            <h3 className="text-base font-bold text-white">Profile & Hourly Rate Settings</h3>
+            <h3 className="text-base font-bold text-white">Profile Settings</h3>
 
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Hourly Session Rate (₹)</label>
-              <input
-                type="number"
-                value={rate}
-                onChange={(e) => setRate(parseInt(e.target.value))}
-                className="w-full rounded-xl bg-slate-950 border border-slate-800 px-4 py-2 text-xs text-white"
-              />
-            </div>
+            <p className="text-xs text-emerald-300">All 1-on-1 mentorship sessions are free.</p>
 
             <div>
               <label className="block text-xs text-slate-400 mb-1">Public Bio</label>

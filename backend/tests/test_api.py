@@ -54,3 +54,24 @@ def test_mentors_endpoint():
         mentors = response.json()
         assert isinstance(mentors, list)
         assert len(mentors) > 0
+        assert all(mentor["hourly_rate"] == 0 for mentor in mentors)
+
+def test_mentor_booking_is_free():
+    from app.database import SessionLocal
+    from app.models import MentorBooking
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"email": "student@prepverse.ai", "password": "password123"})
+        token = login.json()["access_token"]
+        mentor = client.get("/api/mentors/").json()[0]
+        response = client.post("/api/mentors/book", headers={"Authorization": f"Bearer {token}"}, json={
+            "mentor_id": mentor["id"], "session_date": "2099-01-01", "session_time": "10:00 AM",
+            "session_type": "1-on-1 Mock Interview"
+        })
+        assert response.status_code == 200
+        with SessionLocal() as db:
+            booking = db.get(MentorBooking, response.json()["booking_id"])
+            assert booking.payment_status == "Free"
+        sessions = client.get("/api/mentors/my-sessions", headers={"Authorization": f"Bearer {token}"})
+        assert sessions.status_code == 200
+        assert any(item["id"] == response.json()["booking_id"] for item in sessions.json())
