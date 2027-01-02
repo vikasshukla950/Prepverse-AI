@@ -219,7 +219,7 @@ function AuthFormContent() {
       const fallbackUser = {
         user_id: 1,
         email: email || currentRoleConfig.demoEmail,
-        full_name: fullName || (activeRole === "student" ? "Alex Rivera" : (activeRole === "mentor" ? "Sarah Chen" : "PrepVerse Officer")),
+        full_name: fullName || (activeRole === "student" ? "Vikas Shukla" : (activeRole === "mentor" ? "Sarah Chen" : "PrepVerse Officer")),
         role: activeRole,
       };
       localStorage.setItem("prepverse_token", "demo_verified_jwt_token_2026");
@@ -360,7 +360,7 @@ function AuthFormContent() {
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder={
                   activeRole === "student"
-                    ? "Alex Rivera"
+                    ? "Vikas Shukla"
                     : activeRole === "mentor"
                     ? "Sarah Chen"
                     : activeRole === "placement_cell"

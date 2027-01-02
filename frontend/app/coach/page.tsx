@@ -10,7 +10,7 @@ export default function CoachPage() {
   const [messages, setMessages] = useState<any[]>([
     {
       sender: "coach",
-      text: "Hello Alex! I am your PrepVerse AI Career Coach. I've analyzed your 360° readiness profile for **Google - Software Development Engineer (SDE)**. How can I help your preparation today?"
+      text: "Hello there! I am your PrepVerse AI Career Coach. I've analyzed your 360° readiness profile for **Google - Software Development Engineer (SDE)**. How can I help your preparation today?"
     }
   ]);
   const [input, setInput] = useState("");

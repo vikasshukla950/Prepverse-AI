@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { Sparkles, ArrowRight, CheckCircle2, FileText, Target, BookOpen } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
 export default function OnboardingPage() {
   const [step, setStep] = useState(1);
-  const [fullName, setFullName] = useState("Alex Rivera");
+  const [fullName, setFullName] = useState("");
+  useEffect(() => {
+    try { setFullName(JSON.parse(localStorage.getItem("prepverse_user") || "null")?.full_name || ""); } catch {}
+  }, []);
   const [college, setCollege] = useState("IIT Delhi / Tech University");
   const [degree, setDegree] = useState("B.Tech Computer Science");
   const [branch, setBranch] = useState("Computer Science & Engineering");

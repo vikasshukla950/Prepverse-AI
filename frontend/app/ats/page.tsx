@@ -10,7 +10,7 @@ export default function ATSPage() {
   const [targetCompany, setTargetCompany] = useState("Google");
   const [targetRole, setTargetRole] = useState("Software Development Engineer (SDE)");
   const [resumeText, setResumeText] = useState(
-    "Alex Rivera\nSoftware Engineer\nSkills: Python, React, Next.js, FastAPI, SQL, PostgreSQL, Data Structures, Algorithms, Git.\nProjects:\n- E-Commerce Microservices: Built full-stack platform with FastAPI and React. Integrated PostgreSQL database and Redis caching, improving throughput by 35%.\n- AI Interview Coach: Developed web app processing voice responses and analyzing speech cadence."
+    "Vikas Shukla\nSoftware Engineer\nSkills: Python, React, Next.js, FastAPI, SQL, PostgreSQL, Data Structures, Algorithms, Git.\nProjects:\n- E-Commerce Microservices: Built full-stack platform with FastAPI and React. Integrated PostgreSQL database and Redis caching, improving throughput by 35%.\n- AI Interview Coach: Developed web app processing voice responses and analyzing speech cadence."
   );
   const [jobDescription, setJobDescription] = useState(
     "Google is looking for a Software Development Engineer (SDE) to build scalable cloud-native distributed systems. Requirements:\n- BS/MS in Computer Science or related technical field\n- Strong proficiency in Python, Go, or Java\n- Deep knowledge of Data Structures, Algorithms, System Design, and Microservices\n- Experience with Kubernetes, Docker, Redis, and Distributed Systems\n- Understanding of CI/CD pipelines, Unit Testing, and REST APIs\n- Excellent problem-solving skills and ability to optimize database query performance"

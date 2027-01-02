@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowRight, ChevronDown, LogOut, Menu, Search, UserRound, X } from "lucide-react";
 import BrandMark from "./BrandMark";
 import { allNavigation, isRouteActive } from "@/lib/navigation";
+import { fetchApi } from "@/lib/api";
 
 export default function Navbar() {
   const path = usePathname();
@@ -20,6 +21,20 @@ export default function Navbar() {
   const accountRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     try { setUser(JSON.parse(localStorage.getItem("prepverse_user") || "null")); } catch { setUser(null); }
+  }, [path]);
+  useEffect(() => {
+    let active = true;
+    if (!localStorage.getItem("prepverse_token")) return;
+    fetchApi("/auth/me").then(profile => {
+      if (!active) return;
+      const saved = JSON.parse(localStorage.getItem("prepverse_user") || "null");
+      if (saved && saved.full_name !== profile.full_name) {
+        const updated = { ...saved, full_name: profile.full_name };
+        localStorage.setItem("prepverse_user", JSON.stringify(updated));
+        setUser(updated);
+      }
+    }).catch(() => {});
+    return () => { active = false; };
   }, [path]);
   useEffect(() => {
     const keydown = (e: KeyboardEvent) => {

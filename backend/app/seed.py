@@ -27,7 +27,7 @@ def seed_database():
         student_user = User(
             email="student@prepverse.ai",
             hashed_password=hashed_pwd,
-            full_name="Alex Rivera",
+            full_name="Vikas Shukla",
             role="student"
         )
         db.add(student_user)

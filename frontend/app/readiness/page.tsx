@@ -21,7 +21,7 @@ export default function ReadinessReportPage() {
       setData(res);
     } catch (err) {
       setData({
-        user_name: "Alex Rivera",
+        user_name: "Vikas Shukla",
         target_role: "Software Development Engineer (SDE)",
         target_company: "Google",
         overall_score: 76,

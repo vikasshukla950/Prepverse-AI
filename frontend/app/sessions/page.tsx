@@ -39,7 +39,7 @@ export default function MySessionsPage() {
   const openChat = (s: any) => {
     setActiveChatUser(s);
     setMessages([
-      { id: 1, sender_id: 2, message: `Hi Alex! Looking forward to our mock interview on ${s.session_date}. Make sure to bring your resume questions!`, created_at: "10:00 AM" }
+      { id: 1, sender_id: 2, message: `Hi Vikas! Looking forward to our mock interview on ${s.session_date}. Make sure to bring your resume questions!`, created_at: "10:00 AM" }
     ]);
   };
 

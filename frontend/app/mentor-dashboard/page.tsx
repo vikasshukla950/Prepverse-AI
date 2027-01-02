@@ -55,7 +55,7 @@ export default function MentorDashboardPage() {
               <div className="rounded-2xl bg-slate-950 p-4 border border-slate-800 flex items-center justify-between">
                 <div>
                   <span className="text-[10px] font-bold text-indigo-400 uppercase">1-on-1 Mock Interview</span>
-                  <h4 className="text-xs font-bold text-white">Student: Alex Rivera</h4>
+                  <h4 className="text-xs font-bold text-white">Student: Vikas Shukla</h4>
                   <p className="text-xs text-slate-400 mt-0.5">Aug 28, 2026 at 10:00 AM</p>
                 </div>
                 <a href="/sessions" className="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500">
