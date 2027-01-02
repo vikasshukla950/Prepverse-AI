@@ -1,5 +1,6 @@
 """Company-inspired practice questions and transparent keyword rubrics."""
 import re
+from .india_interview_questions import INDIA_BANK
 
 # Each entry contains a conversational question and groups of acceptable concepts.
 BANK = {
@@ -48,8 +49,20 @@ BANK = {
 }
 
 
+ALIASES = {
+    "tcs / service majors": "TCS",
+    "tata consultancy services": "TCS",
+    "ltimindtree (lti + mindtree)": "LTIMindtree",
+    "coforge (niit tech)": "Coforge",
+    "ltts": "L&T Technology Services",
+}
+BANK.update(INDIA_BANK)
+
+
 def question_for(company, index):
-    key = next((k for k in BANK if k.lower() == (company or "").lower()), "Google")
+    name = (company or "").strip().lower()
+    name = ALIASES.get(name, name).lower()
+    key = next((k for k in BANK if k.lower() == name), "Google")
     return BANK[key][min(index, 4)]
 
 

@@ -8,9 +8,9 @@ import { Video, Sparkles, Play, Clock, Building2, BookOpen, Mic, Cpu, Volume2, R
 import { fetchApi } from "@/lib/api";
 
 export default function InterviewArenaSetupPage() {
-  const [company, setCompany] = useState("Google");
+  const [company, setCompany] = useState("TCS");
   const [role, setRole] = useState("Software Development Engineer (SDE)");
-  const [topicFocus, setTopicFocus] = useState("System Design & Distributed Systems");
+  const [topicFocus, setTopicFocus] = useState("Comprehensive Full-Stack (DSA + System Design + HR)");
   const [interviewType, setInterviewType] = useState("Technical");
   const [difficulty, setDifficulty] = useState("Medium");
   const [duration, setDuration] = useState(30);
@@ -18,13 +18,24 @@ export default function InterviewArenaSetupPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const companiesList = [
+  const indiaCompanies = [
+    { name: "TCS", desc: "Tata Consultancy Services · Core CS, Java, SQL and teamwork." },
+    { name: "Infosys", desc: "Programming fundamentals, SQL and application testing." },
+    { name: "Wipro", desc: "Data structures, debugging and application workflows." },
+    { name: "HCLTech", desc: "Cloud operations, core CS and troubleshooting." },
+    { name: "Tech Mahindra", desc: "Networking, APIs and service reliability." },
+    { name: "LTIMindtree", desc: "LTI + Mindtree · Integration, APIs and data migration." },
+    { name: "Mphasis", desc: "SQL, transactions and application development." },
+    { name: "Persistent Systems", desc: "Product engineering, services and testing." },
+    { name: "Coforge", desc: "Formerly NIIT Technologies · APIs and workflows." },
+    { name: "L&T Technology Services", desc: "LTTS · Engineering, embedded systems and validation." },
+  ];
+  const globalCompanies = [
     { name: "Google", desc: "Focuses on algorithmic elegance, distributed consistency, and Googleyness." },
     { name: "Amazon", desc: "Heavy emphasis on Leadership Principles (STAR method) and AWS microservices." },
     { name: "Microsoft", desc: "Core CS, database isolation levels, cloud scalability, and concurrency." },
     { name: "Meta", desc: "Fast-paced live coding, newsfeed/caching design, and architectural trade-offs." },
-    { name: "Adobe", desc: "Low-level design, C++ performance, OOP design patterns, and graphics pipelines." },
-    { name: "TCS / Service Majors", desc: "Core Java, DBMS normalization, SQL joins, and behavioral communication." }
+    { name: "Adobe", desc: "Low-level design, C++ performance, OOP design patterns, and graphics pipelines." }
   ];
 
   const topicsList = [
@@ -102,10 +113,10 @@ export default function InterviewArenaSetupPage() {
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-2 flex items-center">
                   <Building2 className="h-4 w-4 mr-1 text-indigo-400" />
-                  1. Select Target Company
+                  1. Indian IT Companies · Priority Tracks
                 </label>
                 <div className="company-grid grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {companiesList.map((c) => (
+                  {indiaCompanies.map((c) => (
                     <button
                       key={c.name}
                       type="button"
@@ -122,6 +133,16 @@ export default function InterviewArenaSetupPage() {
                     </button>
                   ))}
                 </div>
+                <details className="mt-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-indigo-300">More companies</summary>
+                  <div className="company-grid grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
+                    {globalCompanies.map(c => <button key={c.name} type="button" aria-pressed={company === c.name}
+                      onClick={() => setCompany(c.name)}
+                      className={`p-3 rounded-2xl border text-left transition-all ${company === c.name ? "bg-indigo-600/20 border-indigo-500 text-white" : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"}`}>
+                      <div className="text-xs font-black">{c.name}</div><div className="text-[10px] text-slate-400 mt-0.5">{c.desc}</div>
+                    </button>)}
+                  </div>
+                </details>
               </div>
 
               {/* Topic Focus Selector */}
