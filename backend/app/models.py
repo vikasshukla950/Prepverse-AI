@@ -297,3 +297,16 @@ class Announcement(Base):
     content = Column(Text, nullable=False)
     target_role = Column(String, default="All")
     created_at = Column(DateTime, default=datetime.utcnow)
+
+class PlacementPlan(Base):
+    __tablename__ = "placement_plans"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    role = Column(String, nullable=False)
+    track = Column(String, nullable=False)
+    total_days = Column(Integer, nullable=False)
+    minutes_per_day = Column(Integer, nullable=False)
+    start_date = Column(String, nullable=False)
+    completed_json = Column(Text, nullable=False, default="[]")
+    created_at = Column(DateTime, default=datetime.utcnow)

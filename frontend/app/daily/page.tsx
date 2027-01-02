@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
+import PlacementPlanner from "@/components/PlacementPlanner";
 import { Flame, Award, CheckCircle2, Code, HelpCircle, ArrowRight, Calendar, Zap, Shield, Sparkles } from "lucide-react";
 
 export default function DailyChallengePage() {
@@ -73,6 +74,8 @@ export default function DailyChallengePage() {
               </div>
             </div>
           </div>
+
+          <PlacementPlanner />
 
           {/* Activity Heatmap Grid (LeetCode / GitHub style) */}
           <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 glass-card space-y-4">

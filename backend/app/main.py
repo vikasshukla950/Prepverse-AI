@@ -4,7 +4,7 @@ from .database import engine, Base
 from .seed import seed_database
 from .routers import interviewer_voice
 from .routers import (
-    auth, student, resume_ats, ai_coach, roadmap, 
+    auth, student, resume_ats, ai_coach, roadmap, placement_plans,
     vault, questions, coding, interview, mentors, readiness, admin
 )
 
@@ -34,6 +34,7 @@ app.include_router(student.router)
 app.include_router(resume_ats.router)
 app.include_router(ai_coach.router)
 app.include_router(roadmap.router)
+app.include_router(placement_plans.router)
 app.include_router(vault.router)
 app.include_router(questions.router)
 app.include_router(coding.router)
